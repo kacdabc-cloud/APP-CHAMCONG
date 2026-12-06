@@ -48,7 +48,7 @@
   </div>
 
   <script>
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwTOZz8cAE_UeWnH5grIoIu65q2EEWKloNTzL9lVB-G7VGX7hUD-az54nHM1SME7lSO/exec";
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz1u1dsKR0642qMUIPWusb1Z2cKIxqxLc5JuA4XI5T9RkpLeWOj7UnGvktmR5GHyTM0/exec";
     const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
 
     const video = document.getElementById('video');
@@ -77,34 +77,20 @@
       }
     }
 
-     async function loadEmployeeData() {
-      try {
-        const res = await fetch(WEB_APP_URL);
-        const textData = await res.text(); // Đọc dạng text trước để kiểm tra
-        
-        let employees;
-        try {
-          employees = JSON.parse(textData); // Thử ép kiểu sang JSON
-        } catch (e) {
-          // Nếu không phải JSON, in thẳng nội dung Google trả về ra màn hình để biết lỗi
-          console.error("Google Apps Script trả về lỗi HTML/Text:", textData);
-          statusDiv.innerText = "❌ Lỗi Apps Script: Kiểm tra lại quyền Deploy hoặc Link URL!";
-          return;
-        }
-        
-        if (Array.isArray(employees) && employees.length > 0) {
-          const labeledDescriptors = employees.map(emp => {
-            const float32Array = new Float32Array(emp.descriptor);
-            return new faceapi.LabeledFaceDescriptors(`${emp.maNV}|${emp.hoTen}`, [float32Array]);
-          });
-          faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.45);
-          statusDiv.innerText = `✅ Sẵn sàng! Đã tải ${employees.length} dữ liệu khuôn mặt.`;
-          statusDiv.style.color = "#4ade80";
-        } else {
-          statusDiv.innerText = "⚠️ Chưa có dữ liệu nhân viên. Hãy đăng ký khuôn mặt đầu tiên!";
-        }
-      } catch (err) {
-        statusDiv.innerText = "❌ Không kết nối được tới Google Sheets: " + err.message;
+    async function loadEmployeeData() {
+      const res = await fetch(WEB_APP_URL);
+      const employees = await res.json();
+      
+      if (employees.length > 0) {
+        const labeledDescriptors = employees.map(emp => {
+          const float32Array = new Float32Array(emp.descriptor);
+          return new faceapi.LabeledFaceDescriptors(`${emp.maNV}|${emp.hoTen}`, [float32Array]);
+        });
+        faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.45);
+        statusDiv.innerText = `✅ Sẵn sàng! Hãy đứng trước camera và chớp mắt để chấm công.`;
+        statusDiv.style.color = "#4ade80";
+      } else {
+        statusDiv.innerText = "⚠️ Chưa có dữ liệu nhân viên. Hãy đăng ký trước!";
       }
     }
 
