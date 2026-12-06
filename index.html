@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hệ Thống Chấm Công AI + Bảo Mật PIN</title>
+  <title>Hệ Thống Chấm Công AI + Advanced Liveness</title>
   <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <style>
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
-    h1 { color: #38bdf8; margin-bottom: 5px; font-size: 24px; text-align: center; }
+    h1 { color: #38bdf8; margin-bottom: 5px; font-size: 22px; text-align: center; }
     .container { display: flex; flex-wrap: wrap; gap: 20px; max-width: 1100px; width: 100%; justify-content: center; margin-top: 20px; }
     .video-box { 
       position: relative; 
@@ -30,7 +30,7 @@
       width: 100%; 
       height: 100%; 
       object-fit: cover; 
-      transform: scaleX(-1); /* Lật gương camera */
+      transform: scaleX(-1); 
     }
     canvas { 
       position: absolute; 
@@ -39,7 +39,6 @@
       width: 100%; 
       height: 100%; 
       object-fit: cover; 
-      /* Bỏ lật gương ở canvas để chữ hiển thị xuôi đúng chiều */
     }
     .panel { background: #1e293b; padding: 20px; border-radius: 12px; width: 360px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
     .status-box { padding: 12px; border-radius: 8px; background: #334155; margin-bottom: 15px; font-weight: bold; text-align: center; color: #fde047; font-size: 14px; }
@@ -54,8 +53,8 @@
 </head>
 <body>
 
-  <h1>🤖 HỆ THỐNG CHẤM CÔNG AI BẢO MẬT</h1>
-  <div id="systemStatus" class="status-box">⏳ Đang tải mô hình AI & Dữ liệu khuôn mặt...</div>
+  <h1>🤖 CHẤM CÔNG AI - CHỐNG ẢNH GIẢ (LIVENESS)</h1>
+  <div id="systemStatus" class="status-box">⏳ Đang tải mô hình AI chống giả mạo...</div>
 
   <div class="container">
     <div class="video-box">
@@ -65,205 +64,18 @@
 
     <div class="panel">
       <h3>🔒 Đăng ký khuôn mặt mới</h3>
-      <input type="password" id="adminPin" placeholder="Nhập mã bảo mật quản lý (PIN)">
-      <input type="text" id="maNV" placeholder="Mã nhân viên (VD: NV01)">
-      <input type="text" id="hoTen" placeholder="Họ và tên (VD: Nguyễn Văn A)">
-      <input type="text" id="phongBan" placeholder="Phòng ban (VD: Kỹ thuật)">
+      <input type="password" id="adminPin" placeholder="Mã PIN quản lý">
+      <input type="text" id="maNV" placeholder="Mã nhân viên (VD: 001)">
+      <input type="text" id="hoTen" placeholder="Họ và tên">
+      <input type="text" id="phongBan" placeholder="Phòng ban">
       <button onclick="registerFace()">📸 Xác thực & Đăng Ký</button>
 
       <hr style="border-color: #334155; margin: 15px 0;">
 
-      <h3>📋 Nhật ký gần đây</h3>
+      <h3>📋 Nhật ký chấm công</h3>
       <div id="logList" class="log-list">Chưa có lượt chấm công nào...</div>
     </div>
   </div>
 
   <script>
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz1u1dsKR0642qMUIPWusb1Z2cKIxqxLc5JuA4XI5T9RkpLeWOj7UnGvktmR5GHyTM0/exec";
-    const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
-
-    const video = document.getElementById('video');
-    const statusDiv = document.getElementById('systemStatus');
-    let faceMatcher = null;
-    let cooldownList = {};
-    let currentGPS = "Không xác định";
-
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(pos => {
-        currentGPS = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
-      });
-    }
-
-    async function init() {
-      try {
-        await Promise.all([
-          faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
-          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-        ]);
-        await loadEmployeeData();
-        startVideo();
-      } catch (err) {
-        statusDiv.innerText = "❌ Lỗi khởi tạo: " + err.message;
-      }
-    }
-
-    async function loadEmployeeData() {
-      try {
-        const res = await fetch(WEB_APP_URL);
-        const textData = await res.text();
-        const employees = JSON.parse(textData);
-        
-        if (Array.isArray(employees) && employees.length > 0) {
-          const labeledDescriptors = employees.map(emp => {
-            const float32Array = new Float32Array(emp.descriptor);
-            return new faceapi.LabeledFaceDescriptors(`${emp.maNV}|${emp.hoTen}`, [float32Array]);
-          });
-          faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.45);
-          statusDiv.innerText = `✅ Sẵn sàng! Hệ thống đang quét tự động.`;
-          statusDiv.style.color = "#4ade80";
-        } else {
-          statusDiv.innerText = "⚠️ Chưa có nhân viên. Hãy nhập mã PIN để đăng ký!";
-        }
-      } catch (err) {
-        statusDiv.innerText = "❌ Lỗi kết nối dữ liệu nhân viên!";
-      }
-    }
-
-    function startVideo() {
-      navigator.mediaDevices.getUserMedia({ video: {} })
-        .then(stream => { video.srcObject = stream; })
-        .catch(err => { statusDiv.innerText = "❌ Không thể mở Camera: " + err; });
-    }
-
-    function calculateEAR(eye) {
-      const vertical1 = Math.hypot(eye[1].x - eye[5].x, eye[1].y - eye[5].y);
-      const vertical2 = Math.hypot(eye[2].x - eye[4].x, eye[2].y - eye[4].y);
-      const horizontal = Math.hypot(eye[0].x - eye[3].x, eye[0].y - eye[3].y);
-      return (vertical1 + vertical2) / (2.0 * horizontal);
-    }
-
-    let lastEyeState = {};
-
-    video.addEventListener('play', () => {
-      const canvas = document.getElementById('overlay');
-      const displaySize = { width: video.videoWidth || 640, height: video.videoHeight || 480 };
-      faceapi.matchDimensions(canvas, displaySize);
-
-      setInterval(async () => {
-        const detections = await faceapi.detectAllFaces(video).withFaceLandmarks().withFaceDescriptors();
-        const resizedDetections = faceapi.resizeResults(detections, displaySize);
-        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-
-        if (faceMatcher && resizedDetections.length > 0) {
-          resizedDetections.forEach(d => {
-            const result = faceMatcher.findBestMatch(d.descriptor);
-            const box = d.detection.box;
-            const label = result.label;
-            
-            const drawBox = new faceapi.draw.DrawBox(box, { label: label === 'unknown' ? 'Người lạ' : label.split('|')[1] });
-            drawBox.draw(canvas);
-
-            if (label !== 'unknown') {
-              const [maNV, hoTen] = label.split('|');
-              const landmarks = d.landmarks;
-              const leftEye = landmarks.getLeftEye();
-              const rightEye = landmarks.getRightEye();
-              const ear = (calculateEAR(leftEye) + calculateEAR(rightEye)) / 2.0;
-
-              if (!lastEyeState[maNV]) lastEyeState[maNV] = { isOpen: true };
-
-              if (ear < 0.22) {
-                lastEyeState[maNV].isOpen = false;
-              } else if (ear > 0.28 && !lastEyeState[maNV].isOpen) {
-                lastEyeState[maNV].isOpen = true;
-                triggerCheckinWithLiveness(maNV, hoTen);
-              }
-            }
-          });
-        }
-      }, 300);
-    });
-
-    async function triggerCheckinWithLiveness(maNV, hoTen) {
-      const now = Date.now();
-      if (cooldownList[maNV] && (now - cooldownList[maNV] < 60000)) return;
-      cooldownList[maNV] = now;
-
-      statusDiv.innerText = `✨ Xác thực thành công cho ${hoTen}...`;
-
-      const snapCanvas = document.createElement('canvas');
-      snapCanvas.width = 480;
-      snapCanvas.height = 360;
-      snapCanvas.getContext('2d').drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
-      const imageBase64 = snapCanvas.toDataURL('image/jpeg', 0.7);
-
-      const speech = new SpeechSynthesisUtterance(`Xin chào ${hoTen}, chấm công thành công`);
-      speech.lang = 'vi-VN';
-      window.speechSynthesis.speak(speech);
-
-      const res = await fetch(WEB_APP_URL, {
-        method: 'POST',
-        body: JSON.stringify({
-          action: "checkin",
-          maNV: maNV,
-          hoTen: hoTen,
-          location: currentGPS,
-          imageBase64: imageBase64
-        })
-      });
-      const data = await res.json();
-
-      if (data.status === "success") {
-        statusDiv.innerText = `✅ ${data.message}`;
-        const logList = document.getElementById('logList');
-        if (logList.innerText.includes("Chưa có")) logList.innerHTML = "";
-        logList.innerHTML = `<div class="log-item">✔ ${data.message}</div>` + logList.innerHTML;
-      }
-    }
-
-    async function registerFace() {
-      const adminPin = document.getElementById('adminPin').value.trim();
-      const maNV = document.getElementById('maNV').value.trim();
-      const hoTen = document.getElementById('hoTen').value.trim();
-      const phongBan = document.getElementById('phongBan').value.trim();
-
-      if (!adminPin) return alert("Vui lòng nhập mã bảo mật quản lý!");
-      if (!maNV || !hoTen) return alert("Vui lòng nhập đầy đủ Mã NV và Họ tên!");
-
-      statusDiv.innerText = "⏳ Đang xử lý đăng ký bảo mật...";
-      const detection = await faceapi.detectSingleFace(video).withFaceLandmarks().withFaceDescriptor();
-
-      if (!detection) {
-        statusDiv.innerText = "❌ Không tìm thấy khuôn mặt trước ống kính!";
-        return;
-      }
-
-      const res = await fetch(WEB_APP_URL, {
-        method: 'POST',
-        body: JSON.stringify({
-          action: "register",
-          adminPin: adminPin,
-          maNV: maNV,
-          hoTen: hoTen,
-          phongBan: phongBan,
-          descriptor: Array.from(detection.descriptor)
-        })
-      });
-
-      const data = await res.json();
-      alert(data.message);
-      
-      if (data.status === "success") {
-        document.getElementById('adminPin').value = "";
-        document.getElementById('maNV').value = "";
-        document.getElementById('hoTen').value = "";
-        document.getElementById('phongBan').value = "";
-        await loadEmployeeData();
-      }
-    }
-
-    init();
-  </script>
-</body>
-</html>
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbz1u1dsKR0642qMUIPWusb1Z2cKIxqxLc5JuA4XI5T9RkpLeWOj7UnGvktmR5GHyTM0/exec"
