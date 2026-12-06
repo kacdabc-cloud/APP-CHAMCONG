@@ -66,9 +66,9 @@
 
     <div class="panel">
       <div class="action-group">
-        <button class="btn-in" onclick="startVerification('checkin')">CHECK IN</button>
-        <button class="btn-out" onclick="startVerification('checkout')">CHECK OUT</button>
-      </div>
+  <button id="btnCheckIn" class="btn-in" onclick="startVerification('checkin')" disabled>⏳ Đang tải dữ liệu...</button>
+  <button id="btnCheckOut" class="btn-out" onclick="startVerification('checkout')" disabled>⏳ Đang tải dữ liệu...</button>
+</div>
 
       <hr style="border-color: #334155; margin: 15px 0;">
 
@@ -134,9 +134,24 @@
             return new faceapi.LabeledFaceDescriptors(`${emp.maNV}|${emp.hoTen}`, [float32Array]);
           });
           faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.42);
+          
+          // 🔥 KÍCH HOẠT LẠI 2 NÚT KHI ĐÃ TẢI XONG
+          const btnIn = document.getElementById('btnCheckIn');
+          const btnOut = document.getElementById('btnCheckOut');
+          
+          btnIn.disabled = false;
+          btnIn.innerText = "CHECK IN";
+          
+          btnOut.disabled = false;
+          btnOut.innerText = "CHECK OUT";
+          
+          statusDiv.innerText = "✅ Sẵn sàng! Hãy bấm Check In hoặc Check Out.";
+          statusDiv.style.color = "#4ade80";
+        } else {
+          statusDiv.innerText = "⚠️ Chưa có nhân viên nào trong hệ thống!";
         }
       } catch (err) {
-        console.error("Lỗi tải dữ liệu nhân sự");
+        statusDiv.innerText = "❌ Lỗi tải dữ liệu nhân sự từ Google Sheets!";
       }
     }
 
