@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Hệ Thống Chấm Công AI - Interactive Liveness</title>
+  <title>Hệ Thống Chấm Công AI - 1 Lần Duy Nhất</title>
   <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <style>
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
@@ -38,7 +38,7 @@
 </head>
 <body>
 
-  <h1>🤖 XÁC THỰC KHUÔN MẶT - CHỐNG GIẢ MẠO</h1>
+  <h1>🤖 HỆ THỐNG CHẤM CÔNG AI KHuÔN MẶT</h1>
   <div id="systemStatus" class="status-box">⏳ Đang tải hệ thống AI...</div>
 
   <div class="container">
@@ -71,11 +71,6 @@
     let faceMatcher = null;
     let cooldownList = {};
     let currentGPS = "Không xác định";
-    
-    // Quản lý thử thách tương tác
-    let activeChallenges = ['open_mouth', 'smile', 'tilt_head'];
-    let currentChallenge = null;
-    let challengeTimer = null;
 
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(pos => {
@@ -92,7 +87,6 @@
         ]);
         await loadEmployeeData();
         startVideo();
-        setNewChallenge();
       } catch (err) {
         statusDiv.innerText = "❌ Lỗi khởi tạo: " + err.message;
       }
@@ -109,32 +103,32 @@
             const float32Array = new Float32Array(emp.descriptor);
             return new faceapi.LabeledFaceDescriptors(`${emp.maNV}|${emp.hoTen}`, [float32Array]);
           });
-          faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.40); // Khắt khe để chống nhận nhầm
+          faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.40);
+          statusDiv.innerText = "✅ Sẵn sàng! Hãy nhìn thẳng vào camera để chấm công.";
+          statusDiv.style.color = "#4ade80";
+        } else {
+          statusDiv.innerText = "⚠️ Chưa có dữ liệu nhân viên. Hãy đăng ký mới!";
         }
       } catch (err) {
-        console.error("Lỗi tải dữ liệu nhân viên");
+        statusDiv.innerText = "❌ Lỗi kết nối cơ sở dữ liệu!";
       }
     }
 
-    function startVideo() {
+    fn startVideo() {
       navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
         .then(stream => { video.srcObject = stream; })
         .catch(err => { statusDiv.innerText = "❌ Không thể mở Camera: " + err; });
     }
 
-    // Đổi thử thách ngẫu nhiên liên tục
-    function setNewChallenge() {
-      const types = ['open_mouth', 'smile', 'tilt_left', 'tilt_right'];
-      currentChallenge = types[Math.floor(Math.random() * types.length)];
-      
-      let text = "";
-      if (currentChallenge === 'open_mouth') text = "👉 HÃY HÁ MỒM TO";
-      if (currentChallenge === 'smile') text = "👉 HÃY MỈM CƯỜI";
-      if (currentChallenge === 'tilt_left') text = "👉 NGHIÊNG ĐẦU SANG TRÁI";
-      if (currentChallenge === 'tilt_right') text = "👉 NGHIÊNG ĐẦU SANG PHẢI";
-
-      statusDiv.innerHTML = `🎯 THỬ THÁCH:<br><span style="color:#38bdf8; font-size:18px;">${text}</span>`;
+    // Hàm phụ trợ tính độ mở của mắt (chống ảnh tĩnh bằng 1 cái chớp mắt nhẹ duy nhất)
+    function calculateEAR(eye) {
+      const vertical1 = Math.hypot(eye[1].x - eye[5].x, eye[1].y - eye[5].y);
+      const vertical2 = Math.hypot(eye[2].x - eye[4].x, eye[2].y - eye[4].y);
+      const horizontal = Math.hypot(eye[0].x - eye[3].x, eye[0].y - eye[3].y);
+      return (vertical1 + vertical2) / (2.0 * horizontal);
     }
+
+    let eyeStateMap = {};
 
     video.addEventListener('play', () => {
       const canvas = document.getElementById('overlay');
@@ -147,78 +141,58 @@
         const ctx = canvas.getContext('2d');
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        if (resizedDetections.length > 0) {
-          const d = resizedDetections[0];
-          const box = d.detection.box;
-          
-          const flippedBox = {
-            x: canvas.width - (box.x + box.width),
-            y: box.y,
-            width: box.width,
-            height: box.height
-          };
-
-          let labelText = "Chưa nhận diện";
-          let isRecognized = false;
-          let maNV = "", hoTen = "";
-
-          if (faceMatcher) {
+        if (faceMatcher && resizedDetections.length > 0) {
+          resizedDetections.forEach(d => {
             const result = faceMatcher.findBestMatch(d.descriptor);
-            if (result.label !== 'unknown') {
-              isRecognized = true;
-              const parts = result.label.split('|');
-              maNV = parts[0];
-              hoTen = parts[1];
-              labelText = hoTen;
+            const box = d.detection.box;
+            
+            const flippedBox = {
+              x: canvas.width - (box.x + box.width),
+              y: box.y,
+              width: box.width,
+              height: box.height
+            };
+
+            const label = result.label;
+            const isUnknown = (label === 'unknown');
+            const drawBox = new faceapi.draw.DrawBox(flippedBox, { label: isUnknown ? 'Người lạ' : label.split('|')[1] });
+            drawBox.draw(canvas);
+
+            if (!isUnknown) {
+              const [maNV, hoTen] = label.split('|');
+              
+              // Kiểm tra chớp mắt nhẹ 1 lần duy nhất để xác nhận người thật, sau đó bỏ qua kiểm tra cho các lần sau
+              const landmarks = d.landmarks;
+              const leftEye = landmarks.getLeftEye();
+              const rightEye = landmarks.getRightEye();
+              const ear = (calculateEAR(leftEye) + calculateEAR(rightEye)) / 2.0;
+
+              if (!eyeStateMap[maNV]) eyeStateMap[maNV] = { verified: false, eyesClosed: false };
+
+              if (!eyeStateMap[maNV].verified) {
+                if (ear < 0.22) {
+                  eyeStateMap[maNV].eyesClosed = true;
+                } else if (ear > 0.28 && eyeStateMap[maNV].eyesClosed) {
+                  eyeStateMap[maNV].verified = true; // Đã xác nhận người thật 1 lần
+                  triggerCheckinReal(maNV, hoTen);
+                }
+              } else {
+                // Đã xác nhận rồi thì các lần sau cứ đứng trước camera là tự động chấm công (nếu qua thời gian cooldown 60 giây)
+                triggerCheckinReal(maNV, hoTen);
+              }
             }
-          }
-
-          const drawBox = new faceapi.draw.DrawBox(flippedBox, { label: isRecognized ? labelText : 'Người lạ' });
-          drawBox.draw(canvas);
-
-          if (isRecognized) {
-            // KIỂM TRA THỬ THÁCH TƯƠNG TÁC (CHỐNG ẢNH TĨNH / VIDEO)
-            const landmarks = d.landmarks;
-            const mouth = landmarks.getMouth();
-            const leftEye = landmarks.getLeftEye();
-            const rightEye = landmarks.getRightEye();
-
-            // Tính khoảng cách há mồm (Khoảng cách môi trên và môi dưới)
-            const mouthOpenDist = Math.hypot(mouth[13].x - mouth[19].x, mouth[13].y - mouth[19].y);
-            // Tính độ rộng miệng (Mỉm cười: chiều rộng miệng tăng)
-            const mouthWidth = Math.hypot(mouth[0].x - mouth[6].x, mouth[0].y - mouth[6].y);
-            // Tính góc nghiêng đầu dựa vào 2 mắt
-            const eyeDeltaX = rightEye[3].x - leftEye[0].x;
-            const eyeDeltaY = rightEye[3].y - leftEye[0].y;
-            const tiltAngle = Math.atan2(eyeDeltaY, eyeDeltaX) * (180 / Math.PI);
-
-            let passedChallenge = false;
-
-            if (currentChallenge === 'open_mouth' && mouthOpenDist > 18) {
-              passedChallenge = true;
-            } else if (currentChallenge === 'smile' && mouthWidth > 52) {
-              passedChallenge = true;
-            } else if (currentChallenge === 'tilt_left' && tiltAngle < -6) {
-              passedChallenge = true;
-            } else if (currentChallenge === 'tilt_right' && tiltAngle > 6) {
-              passedChallenge = true;
-            }
-
-            if (passedChallenge) {
-              triggerCheckinReal(maNV, hoTen);
-              setNewChallenge(); // Đổi thử thách mới sau khi thành công
-            }
-          }
+          });
         }
       }, 400);
     });
 
     async function triggerCheckinReal(maNV, hoTen) {
       const now = Date.now();
+      // Thời gian chờ 60 giây giữa các lần chấm công của cùng một người để tránh spam
       if (cooldownList[maNV] && (now - cooldownList[maNV] < 60000)) return;
       cooldownList[maNV] = now;
 
-      statusDiv.innerHTML = `✨ Xác thực người thật thành công:<br><span style="color:#4ade80">${hoTen}</span>`;
+      statusDiv.innerHTML = `✨ Chấm công thành công:<br><span style="color:#4ade80">${hoTen}</span>`;
 
       const snapCanvas = document.createElement('canvas');
       snapCanvas.width = 480;
