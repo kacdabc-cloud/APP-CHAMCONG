@@ -94,6 +94,18 @@
     let selectedAction = null;
     let isVerifying = false;
 
+    // 🔥 THÊM LẠI KHAI BÁO BIẾN GPS NÀY Ở ĐẦU SCRIPT
+    let currentGPS = "Không xác định";
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        currentGPS = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
+      }, err => {
+        console.warn("Không lấy được GPS:", err.message);
+      });
+    }
+
+    // ... (các đoạn mã tiếp theo giữ nguyên như cũ)
     // CHẠY ĐỒNG HỒ REAL-TIME MỖI GIÂY
     setInterval(() => {
       const now = new Date();
