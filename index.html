@@ -3,289 +3,270 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HỆ THỐNG CHECK-IN/OUT AI </title>
-  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+  <title>Hệ Thống Chấm Công & Nhân Sự</title>
+  <!-- Thư viện face-api.js để nhận diện khuôn mặt -->
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <style>
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
-    h1 { color: #38bdf8; margin-bottom: 5px; font-size: 20px; text-align: center; }
-    
-    /* Style cho Đồng hồ Real-time */
-    .realtime-clock {
-      background: #1e293b;
-      border: 2px solid #38bdf8;
-      color: #38bdf8;
-      font-size: 18px;
-      font-weight: bold;
-      padding: 8px 20px;
-      border-radius: 30px;
-      margin-bottom: 15px;
-      box-shadow: 0 4px 15px rgba(56, 189, 248, 0.2);
-      letter-spacing: 1px;
-      text-align: center;
-    }
-
-    .container { display: flex; flex-wrap: wrap; gap: 20px; max-width: 1100px; width: 100%; justify-content: center; margin-top: 10px; }
-    .video-box { 
-      position: relative; border-radius: 12px; overflow: hidden; border: 3px solid #38bdf8; 
-      box-shadow: 0 10px 25px rgba(0,0,0,0.5); background: #000; width: 100%; max-width: 500px; aspect-ratio: 4 / 3;
-      display: flex; justify-content: center; align-items: center;
-    }
-    video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-    canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
-    .panel { background: #1e293b; padding: 20px; border-radius: 12px; width: 380px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
-    .status-box { padding: 12px; border-radius: 8px; background: #334155; margin-bottom: 15px; font-weight: bold; text-align: center; color: #fde047; font-size: 14px; }
-    
-    .action-group { display: flex; gap: 10px; margin-bottom: 15px; }
-    .btn-in { background: #16a34a; flex: 1; padding: 14px; font-size: 16px; border-radius: 8px; border: none; color: white; font-weight: bold; cursor: pointer; }
-    .btn-out { background: #dc2626; flex: 1; padding: 14px; font-size: 16px; border-radius: 8px; border: none; color: white; font-weight: bold; cursor: pointer; }
-    .btn-in:hover { background: #15803d; }
-    .btn-out:hover { background: #b91c1c; }
-
-    input, button { width: 100%; padding: 10px; margin: 6px 0; border-radius: 6px; border: none; box-sizing: border-box; font-size: 13px; }
-    input { background: #0f172a; color: white; border: 1px solid #475569; }
-    .btn-reg { background: #0284c7; color: white; font-weight: bold; cursor: pointer; }
-    .btn-reg:hover { background: #0369a1; }
-    .log-list { max-height: 150px; overflow-y: auto; font-size: 12px; background: #0f172a; padding: 8px; border-radius: 6px; }
-    .log-item { padding: 5px 0; border-bottom: 1px solid #1e293b; color: #4ade80; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 20px; }
+    .container { max-width: 600px; margin: 0 auto; background: #1e293b; padding: 25px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+    h1 { color: #38bdf8; text-align: center; font-size: 22px; margin-bottom: 20px; }
+    .tab-group { display: flex; gap: 5px; margin-bottom: 20px; }
+    .tab-btn { flex: 1; padding: 10px; background: #334155; border: none; color: white; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; }
+    .tab-btn.active { background: #0284c7; }
+    .hidden { display: none; }
+    input, select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: white; box-sizing: border-box; }
+    button { background: #0284c7; font-weight: bold; cursor: pointer; border: none; transition: background 0.2s; }
+    button:hover { background: #0369a1; }
+    .btn-green { background: #16a34a; }
+    .btn-green:hover { background: #15803d; }
+    .btn-orange { background: #d97706; }
+    .btn-orange:hover { background: #b45309; }
+    video { width: 100%; max-height: 300px; border-radius: 8px; background: #000; object-fit: cover; margin-top: 10px; }
+    .status-box { padding: 12px; border-radius: 6px; margin-top: 10px; text-align: center; font-weight: bold; }
+    .success { background: #14532d; color: #4ade80; }
+    .error { background: #7f1d1d; color: #fca5a5; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
+    th, td { border: 1px solid #334155; padding: 8px; text-align: left; }
+    th { background: #334155; color: #38bdf8; }
   </style>
 </head>
 <body>
 
-  <h1>⏱ HỆ THỐNG CHECK-IN/OUT TỰ ĐỘNG</h1>
-  
-  <!-- HIỂN THỊ ĐỒNG HỒ REAL-TIME Ở ĐÂY -->
-  <div id="liveClock" class="realtime-clock">⏳ Đang cập nhật giờ...</div>
-
-  <div id="systemStatus" class="status-box">👉 Bấm [ CHECK IN ] hoặc [ CHECK OUT ] để bắt đầu xác thực!</div>
-
   <div class="container">
-    <div class="video-box">
-      <video id="video" autoplay muted playsinline></video>
-      <canvas id="overlay"></canvas>
+    <h1>HỆ THỐNG CHẤM CÔNG NHÂN VIÊN</h1>
+
+    <!-- MENU TAB -->
+    <div class="tab-group">
+      <button class="tab-btn active" onclick="switchTab('chamCongTab')">⏱ Chấm Công</button>
+      <button class="tab-btn" onclick="switchTab('nghiPhepTab')">📝 Đăng Ký Nghỉ</button>
+      <button class="tab-btn" onclick="switchTab('lichSuTab')">📊 Xem Công Cá Nhân</button>
     </div>
 
-    <div class="panel">
-      <div class="action-group">
-  <button id="btnCheckIn" class="btn-in" onclick="startVerification('checkin')" disabled>⏳ Đang tải dữ liệu...</button>
-  <button id="btnCheckOut" class="btn-out" onclick="startVerification('checkout')" disabled>⏳ Đang tải dữ liệu...</button>
-</div>
+    <!-- TAB 1: CHẤM CÔNG (CHECK IN / CHECK OUT) -->
+    <div id="chamCongTab" class="tab-content">
+      <p style="font-size: 13px; color: #94a3b8;">Hệ thống tự động nhận diện khuôn mặt và lấy tọa độ GPS của bạn. <i>Lưu ý: Trong ngày chỉ ghi nhận lượt thao tác cuối cùng.</i></p>
+      
+      <div style="position: relative;">
+        <video id="video" autoplay muted playsinline></video>
+        <canvas id="overlay" style="position: absolute; top:0; left:0;"></canvas>
+      </div>
 
-      <hr style="border-color: #334155; margin: 15px 0;">
+      <div id="camStatus" class="status-box error">Đang tải mô hình nhận diện khuôn mặt...</div>
 
-      <h3>🔒 Đăng ký khuôn mặt mới</h3>
-      <input type="password" id="adminPin" placeholder="Mã PIN quản lý">
-      <input type="text" id="maNV" placeholder="Mã nhân viên (VD: NV01)">
-      <input type="text" id="hoTen" placeholder="Họ và tên">
-      <input type="text" id="phongBan" placeholder="Phòng ban">
-      <button class="btn-reg" onclick="registerFace()">📸 Xác thực & Đăng Ký</button>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px;">
+        <button onclick="doCheckAction('checkin')" class="btn-green">✅ CHECK IN</button>
+        <button onclick="doCheckAction('checkout')" class="btn-orange">⏱ CHECK OUT</button>
+      </div>
+      <div id="actionMsg" style="margin-top: 10px; text-align: center; font-size: 14px;"></div>
+    </div>
 
-      <h3 style="margin-top:15px;">📋 Nhật ký gần đây</h3>
-      <div id="logList" class="log-list">Chưa có lượt chấm công nào...</div>
+    <!-- TAB 2: ĐĂNG KÝ NGHỈ PHÉP -->
+    <div id="nghiPhepTab" class="tab-content hidden">
+      <h3>Đơn Đăng Ký Nghỉ Phép / Vắng Mặt</h3>
+      <input type="text" id="p_maNV" placeholder="Mã nhân viên (VD: NV01)">
+      <input type="text" id="p_hoTen" placeholder="Họ và tên nhân viên">
+      <label style="font-size: 12px; color: #94a3b8;">Ngày nghỉ:</label>
+      <input type="date" id="p_ngayNghi">
+      <select id="p_lyDo">
+        <option value="Nghỉ phép năm">Nghỉ phép năm</option>
+        <option value="Nghỉ ốm / Bệnh">Nghỉ ốm / Bệnh</option>
+        <option value="Nghỉ việc riêng / Không lương">Nghỉ việc riêng / Không lương</option>
+      </select>
+      <input type="text" id="p_ghiChu" placeholder="Lý do chi tiết...">
+      <button onclick="submitLeaveRequest()">📤 Gửi Đơn Nghỉ Phép</button>
+      <div id="leaveMsg" style="margin-top: 10px; text-align: center;"></div>
+    </div>
+
+    <!-- TAB 3: XEM NGÀY CÔNG CÁ NHÂN -->
+    <div id="lichSuTab" class="tab-content hidden">
+      <h3>Tra Cứu Lịch Sử & Ngày Công</h3>
+      <div style="display: flex; gap: 10px;">
+        <input type="text" id="s_maNV" placeholder="Nhập mã NV của bạn..." style="margin:0;">
+        <button onclick="loadMyLogs()" style="width: 120px; margin:0;">Tra cứu</button>
+      </div>
+      <div id="myLogsResult" style="max-height: 350px; overflow-y: auto; margin-top: 15px;">
+        <p style="text-align: center; color: #94a3b8;">Nhập mã nhân viên và bấm tra cứu để xem lịch sử.</p>
+      </div>
     </div>
   </div>
 
   <script>
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzPlczc1-V9G4Ap8n9jIWG8g-15uJU1IfrLAmvrDujyfaCE8CXU3HMKwCUADvUeUsl1/exec";
-    const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+    // ⚠️ HÃY THAY LINK SAU BẰNG WEB APP URL CỦA GOOGLE APPS SCRIPT CỦA BẠN (kết thúc bằng /exec)
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzPlczc1-V9G4Ap8n9jIWG8g-15uJU1IfrLAmrDujyfaCE8CXU3HMkWCUADvUeUsI1/exec";
 
-    const video = document.getElementById('video');
-    const statusDiv = document.getElementById('systemStatus');
-    let faceMatcher = null;
-    let selectedAction = null;
-    let isVerifying = false;
+    let labeledDescriptors = [];
+    let currentStream = null;
 
-    // 🔥 THÊM LẠI KHAI BÁO BIẾN GPS NÀY Ở ĐẦU SCRIPT
-    let currentGPS = "Không xác định";
+    window.addEventListener('DOMContentLoaded', async () => {
+      await loadModels();
+      await fetchEmployeesForRecognition();
+      startCamera();
+    });
 
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(pos => {
-        currentGPS = `${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}`;
-      }, err => {
-        console.warn("Không lấy được GPS:", err.message);
-      });
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.remove('hidden');
+      event.target.classList.add('active');
     }
 
-    // ... (các đoạn mã tiếp theo giữ nguyên như cũ)
-    // CHẠY ĐỒNG HỒ REAL-TIME MỖI GIÂY
-    setInterval(() => {
-      const now = new Date();
-      const options = { 
-        weekday: 'long', 
-        year: 'numeric', 
-        month: '2-digit', 
-        day: '2-digit', 
-        hour: '2-digit', 
-        minute: '2-digit', 
-        second: '2-digit',
-        hour12: false 
-      };
-      document.getElementById('liveClock').innerText = "🕒 " + now.toLocaleString('vi-VN', options);
-    }, 1000);
-
-    async function init() {
+    async function loadModels() {
+      const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
       try {
-        await Promise.all([
-          faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL),
-          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
-          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-        ]);
-        await loadEmployeeData();
-        startVideo();
+        await faceapi.nets.ssdMobilenetv1.loadFromUri(MODEL_URL);
+        await faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL);
+        await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+        document.getElementById('camStatus').innerText = "Camera sẵn sàng nhận diện khuôn mặt!";
+        document.getElementById('camStatus').className = "status-box success";
       } catch (err) {
-        statusDiv.innerText = "❌ Lỗi khởi tạo AI: " + err.message;
+        document.getElementById('camStatus').innerText = "Lỗi tải mô hình AI nhận diện!";
       }
     }
 
-    async function loadEmployeeData() {
+    async function fetchEmployeesForRecognition() {
       try {
         const res = await fetch(WEB_APP_URL);
         const employees = await res.json();
-        if (Array.isArray(employees) && employees.length > 0) {
-          const labeledDescriptors = employees.map(emp => {
-            const float32Array = new Float32Array(emp.descriptor);
-            return new faceapi.LabeledFaceDescriptors(`${emp.maNV}|${emp.hoTen}`, [float32Array]);
-          });
-          faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.42);
-          
-          // 🔥 KÍCH HOẠT LẠI 2 NÚT KHI ĐÃ TẢI XONG
-          const btnIn = document.getElementById('btnCheckIn');
-          const btnOut = document.getElementById('btnCheckOut');
-          
-          btnIn.disabled = false;
-          btnIn.innerText = "CHECK IN";
-          
-          btnOut.disabled = false;
-          btnOut.innerText = "CHECK OUT";
-          
-          statusDiv.innerText = "✅ Sẵn sàng! Hãy bấm Check In hoặc Check Out.";
-          statusDiv.style.color = "#4ade80";
-        } else {
-          statusDiv.innerText = "⚠️ Chưa có nhân viên nào trong hệ thống!";
-        }
-      } catch (err) {
-        statusDiv.innerText = "❌ Lỗi tải dữ liệu nhân sự từ Google Sheets!";
-      }
-    }
-
-    function startVideo() {
-      navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
-        .then(stream => { video.srcObject = stream; })
-        .catch(err => { statusDiv.innerText = "❌ Không thể mở Camera: " + err; });
-    }
-
-    function startVerification(actionType) {
-      if (!faceMatcher) {
-        alert("Hệ thống chưa tải xong dữ liệu nhân sự!");
-        return;
-      }
-      selectedAction = actionType;
-      isVerifying = true;
-      const labelName = actionType === 'checkin' ? 'CHECK IN' : 'CHECK OUT';
-      statusDiv.innerHTML = `⏳ Đang chờ xác thực <b style="color:#38bdf8">${labelName}</b>... Hãy nhìn thẳng vào camera!`;
-    }
-
-    setInterval(async () => {
-      if (!isVerifying || !selectedAction) return;
-
-      const detections = await faceapi.detectSingleFace(video).withFaceLandmarks().withFaceDescriptor();
-      
-      if (detections && faceMatcher) {
-        const result = faceMatcher.findBestMatch(detections.descriptor);
-        if (result.label !== 'unknown') {
-          isVerifying = false;
-          const [maNV, hoTen] = result.label.split('|');
-          executeAttendance(maNV, hoTen, selectedAction);
-          selectedAction = null;
-        }
-      }
-    }, 1000);
-
-    // 1. GỬI DỮ LIỆU CHECK IN / CHECK OUT LÊN GOOGLE SHEETS
-    async function executeAttendance(maNV, hoTen, actionType) {
-      statusDiv.innerHTML = `✨ Đang cập nhật dữ liệu cho <b style="color:#4ade80">${hoTen}</b>...`;
-
-      const snapCanvas = document.createElement('canvas');
-      snapCanvas.width = 480;
-      snapCanvas.height = 360;
-      const sCtx = snapCanvas.getContext('2d');
-      sCtx.translate(snapCanvas.width, 0);
-      sCtx.scale(-1, 1);
-      sCtx.drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
-      const imageBase64 = snapCanvas.toDataURL('image/jpeg', 0.7);
-
-      const speech = new SpeechSynthesisUtterance(`Xin chào ${hoTen}, thành công`);
-      speech.lang = 'vi-VN';
-      window.speechSynthesis.speak(speech);
-
-      try {
-        const res = await fetch(WEB_APP_URL, {
-          method: 'POST',
-          body: JSON.stringify({
-            action: actionType,
-            maNV: maNV,
-            hoTen: hoTen,
-            location: currentGPS,
-            imageBase64: imageBase64
-          })
+        labeledDescriptors = employees.map(emp => {
+          const float32Arr = new Float32Array(Object.values(emp.descriptor));
+          return new faceapi.LabeledFaceDescriptors(emp.maNV + "_" + emp.hoTen, [float32Arr]);
         });
-        const data = await res.json();
-
-        if (data.status === "success") {
-          statusDiv.innerHTML = `✅ <span style="color:#4ade80">${data.message}</span>`;
-          const logList = document.getElementById('logList');
-          if (logList.innerText.includes("Chưa có")) logList.innerHTML = "";
-          logList.innerHTML = `<div class="log-item">✔ ${data.message} (${hoTen})</div>` + logList.innerHTML;
-        } else {
-          statusDiv.innerHTML = `❌ Lỗi từ Server: ${data.message}`;
-        }
       } catch (err) {
-        statusDiv.innerHTML = `❌ Lỗi kết nối mạng: ${err.message}`;
+        console.error("Không thể tải dữ liệu nhân viên:", err);
       }
     }
 
-    // 2. GỬI DỮ LIỆU ĐĂNG KÝ NHÂN VIÊN MỚI LÊN GOOGLE SHEETS
-    async function registerFace() {
-      const adminPin = document.getElementById('adminPin').value.trim();
-      const maNV = document.getElementById('maNV').value.trim();
-      const hoTen = document.getElementById('hoTen').value.trim();
-      const phongBan = document.getElementById('phongBan').value.trim();
+    function startCamera() {
+      const video = document.getElementById('video');
+      navigator.mediaDevices.getUserMedia({ video: {} })
+        .then(stream => {
+          currentStream = stream;
+          video.srcObject = stream;
+        })
+        .catch(err => alert("Không thể mở camera: " + err.message));
+    }
 
-      if (!adminPin) return alert("Vui lòng nhập mã PIN quản lý!");
-      if (!maNV || !hoTen) return alert("Vui lòng nhập đầy đủ Mã NV và Họ tên!");
+    // --- HÀM CHECK IN / CHECK OUT (GHI ĐÈ LƯỢT CUỐI TRONG NGÀY) ---
+    async function doCheckAction(actionType) {
+      const msgBox = document.getElementById('actionMsg');
+      msgBox.innerHTML = "Đang xác thực khuôn mặt và định vị GPS...";
+      msgBox.style.color = "#38bdf8";
 
-      statusDiv.innerText = "⏳ Đang quét đăng ký khuôn mặt...";
+      const video = document.getElementById('video');
       const detection = await faceapi.detectSingleFace(video).withFaceLandmarks().withFaceDescriptor();
 
       if (!detection) {
-        statusDiv.innerText = "❌ Không tìm thấy khuôn mặt! Hãy nhìn thẳng.";
+        msgBox.innerHTML = "❌ Không tìm thấy khuôn mặt! Vui lòng nhìn thẳng vào camera.";
+        msgBox.style.color = "#fca5a5";
         return;
       }
 
-      const res = await fetch(WEB_APP_URL, {
-        method: 'POST',
-        body: JSON.stringify({
-          action: "register",
-          adminPin: adminPin,
-          maNV: maNV,
-          hoTen: hoTen,
-          phongBan: phongBan,
-          location: currentGPS,
-          descriptor: Array.from(detection.descriptor)
-        })
-      }); // 👈 Đã thêm đủ dấu đóng ngoặc đóng cho fetch và JSON.stringify ở đây
+      let matchedEmpInfo = { maNV: "UNKNOWN", hoTen: "Khách / Chưa nhận diện" };
+      if (labeledDescriptors.length > 0) {
+        const faceMatcher = new faceapi.FaceMatcher(labeledDescriptors, 0.55);
+        const bestMatch = faceMatcher.findBestMatch(detection.descriptor);
+        if (bestMatch.label !== "unknown") {
+          const parts = bestMatch.label.split("_");
+          matchedEmpInfo.maNV = parts[0];
+          matchedEmpInfo.hoTen = parts.slice(1).join(" ");
+        } else {
+          msgBox.innerHTML = "❌ Khuôn mặt không khớp với nhân viên nào trong hệ thống!";
+          msgBox.style.color = "#fca5a5";
+          return;
+        }
+      }
 
-      const data = await res.json();
-      alert(data.message);
-      
-      if (data.status === "success") {
-        document.getElementById('adminPin').value = "";
-        document.getElementById('maNV').value = "";
-        document.getElementById('hoTen').value = "";
-        document.getElementById('phongBan').value = "";
-        await loadEmployeeData();
+      // Lấy tọa độ GPS
+      navigator.geolocation.getCurrentPosition(async (position) => {
+        const locationStr = `${position.coords.latitude.toFixed(6)}, ${position.coords.longitude.toFixed(6)}`;
+        
+        // Chụp ảnh frame hiện tại thành Base64
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        const imageBase64 = canvas.toDataURL('image/jpeg');
+
+        const payload = {
+          action: actionType, // "checkin" hoặc "checkout"
+          maNV: matchedEmpInfo.maNV,
+          hoTen: matchedEmpInfo.hoTen,
+          location: locationStr,
+          imageBase64: imageBase64
+        };
+
+        try {
+          const res = await fetch(WEB_APP_URL, {
+            method: "POST",
+            body: JSON.stringify(payload)
+          });
+          const result = await res.json();
+          msgBox.innerHTML = `✅ ${result.message} (${matchedEmpInfo.hoTen})`;
+          msgBox.style.color = "#4ade80";
+        } catch (err) {
+          msgBox.innerHTML = "❌ Lỗi kết nối server khi chấm công!";
+          msgBox.style.color = "#fca5a5";
+        }
+      }, (error) => {
+        alert("Vui lòng bật định vị GPS để chấm công!");
+        msgBox.innerHTML = "❌ Chưa bật GPS!";
+      }, { enableHighAccuracy: true });
+    }
+
+    // --- ĐĂNG KÝ NGHỈ PHÉP ---
+    async function submitLeaveRequest() {
+      const maNV = document.getElementById('p_maNV').value.trim();
+      const hoTen = document.getElementById('p_hoTen').value.trim();
+      const ngayNghi = document.getElementById('p_ngayNghi').value;
+      const lyDo = document.getElementById('p_lyDo').value;
+      const ghiChu = document.getElementById('p_ghiChu').value.trim();
+
+      if (!maNV || !hoTen || !ngayNghi) return alert("Vui lòng nhập đầy đủ thông tin đơn nghỉ phép!");
+
+      const payload = {
+        action: "leave_request",
+        maNV, hoTen, ngayNghi, lyDo, ghiChu
+      };
+
+      try {
+        const res = await fetch(WEB_APP_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        document.getElementById('leaveMsg').innerHTML = `<span style="color: #4ade80;">${data.message}</span>`;
+      } catch (err) {
+        alert("Lỗi gửi đơn nghỉ phép.");
       }
     }
-    init();
+
+    // --- XEM LỊCH SỬ CÁ NHÂN ---
+    async function loadMyLogs() {
+      const maNV = document.getElementById('s_maNV').value.trim();
+      if (!maNV) return alert("Vui lòng nhập mã nhân viên!");
+
+      const resultBox = document.getElementById('myLogsResult');
+      resultBox.innerHTML = "Đang tải dữ liệu...";
+
+      try {
+        const res = await fetch(`${WEB_APP_URL}?action=get_logs&maNV=${maNV}`);
+        const logs = await res.json();
+
+        if (logs.length === 0) {
+          resultBox.innerHTML = `<p style="text-align: center; color: #fca5a5;">Không tìm thấy lịch sử chấm công cho mã: ${maNV}</p>`;
+          return;
+        }
+
+        let html = `<table><tr><th>Thời gian</th><th>Trạng thái</th><th>GPS</th></tr>`;
+        logs.forEach(row => {
+          html += `<tr><td>${row[0]}</td><td>${row[1]}</td><td>${row[2]}</td></tr>`;
+        });
+        html += `</table>`;
+        resultBox.innerHTML = html;
+      } catch (err) {
+        resultBox.innerHTML = `<p style="color: #fca5a5;">Lỗi tải dữ liệu lịch sử.</p>`;
+      }
+    }
   </script>
 </body>
 </html>
